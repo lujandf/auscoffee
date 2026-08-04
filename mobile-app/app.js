@@ -1,6 +1,36 @@
+function showFatalError(message) {
+  var box = document.createElement("div");
+  box.setAttribute(
+    "style",
+    "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;" +
+      "align-items:center;justify-content:center;gap:14px;padding:32px;text-align:center;" +
+      "background:#0e1517;color:#ece6d8;font-family:ui-monospace,Menlo,monospace;"
+  );
+  var title = document.createElement("div");
+  title.textContent = "Signal Deck couldn't start";
+  title.setAttribute("style", "font-size:15px;font-weight:600;letter-spacing:0.02em;");
+  var detail = document.createElement("div");
+  detail.textContent = String(message || "Unknown error");
+  detail.setAttribute("style", "font-size:12px;color:#96a8a3;max-width:36ch;line-height:1.5;");
+  box.appendChild(title);
+  box.appendChild(detail);
+  document.body.appendChild(box);
+}
+
+window.addEventListener("error", function (e) {
+  showFatalError(e.message || (e.error && e.error.message));
+});
+window.addEventListener("unhandledrejection", function (e) {
+  showFatalError(e.reason && e.reason.message ? e.reason.message : String(e.reason));
+});
+
 (function () {
   "use strict";
 
+  if (!window.SIGNAL_DECK) {
+    showFatalError("data.js did not load (window.SIGNAL_DECK missing).");
+    return;
+  }
   var DECK = window.SIGNAL_DECK;
   var signals = DECK.signals;
   var STORAGE_KEY = "signal-deck-v1";
