@@ -1,0 +1,41 @@
+name: Find new cafes
+
+on:
+  schedule:
+    # Thursdays 20:00 UTC. ASIC updates its file on Wednesdays.
+    - cron: "0 20 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/find_new_cafes.py --days 90
+      - name: Look for websites and socials
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -f data/candidates.csv ]; then
+            pip install "anthropic>=0.40.0"
+            python scripts/find_links.py --limit 20
+          fi
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: leads/weekly
+          title: "New cafe leads to review"
+          commit-message: "Update cafe leads"
+          add-paths: data/
+          body: |
+            Newly registered cafe names from ASIC and the ABN register.
+
+            A registration does not mean a cafe is open. Check each one, then add the
+            confirmed cafes to `data/cafes.json`.
